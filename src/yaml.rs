@@ -67,9 +67,6 @@ fn scalar_value(
     style: TScalarStyle,
     tag: Option<&Tag>,
 ) -> Result<Option<Decimal>, DecimalError> {
-    if matches!(style, TScalarStyle::Literal | TScalarStyle::Folded) {
-        return Err(number_error());
-    }
     let tagged = tag.map(|t| {
         if t.handle == "tag:yaml.org,2002:" {
             t.suffix.as_str()
@@ -97,7 +94,9 @@ fn scalar_value(
         .is_some_and(|i| i.to_i64().is_some() || i.to_u64().is_some());
     let explicit_int = tagged == Some("int");
     let explicit_float = tagged == Some("float");
-    let numeric_plain = tagged.is_none() && plain && !text.starts_with('_');
+    // A float tag coerces plain integer tokens, but quoted and block scalars
+    // supply decimal text directly (e.g. !!float 012 vs !!float '012').
+    let numeric_plain = plain && !text.starts_with('_') && (tagged.is_none() || explicit_float);
     let implicit_int = numeric_plain && bounded && {
         let magnitude = clean.trim_start_matches(['-', '+']);
         // The baseline token resolver recognizes only lower-case radix prefixes.
@@ -108,7 +107,7 @@ fn scalar_value(
     let implicit_float = numeric_plain
         && text.matches('.').count() == 1
         && clean.parse::<f64>().is_ok_and(|f| f.is_finite());
-    if explicit_int || implicit_int || explicit_float && bounded {
+    if explicit_int || implicit_int {
         return integer
             .map(|i| Some(Decimal::new_from_big_int(&i)))
             .ok_or_else(number_error);

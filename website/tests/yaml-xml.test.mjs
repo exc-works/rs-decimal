@@ -8,14 +8,14 @@ const bridge=createBridge(raw),{Decimal:D,NullDecimal:N,snapshot}=bridge;
 const library=e=>e.category==='library'&&e.kinds.includes('Unmarshal');
 test('YAML keeps exact digits, tags, quoting and first-document resolution',()=>{
  const d=D.new(9n);
- for(const [source,want] of [['012','10'],['"012"','12'],['!!int "012"','10'],['!!str 012','12'],['!int 012','12'],['0x10','16'],['1_000','1000'],['1_2.3_4e+2','1234'],['.5','0.5'],['1.','1'],['9007199254740993.0','9007199254740993'],['---\n1.23\n---\n1e100000','1.23']]){
+ for(const [source,want] of [['012','10'],['"012"','12'],['!!int "012"','10'],['!!str 012','12'],["!!float '012'",'12'],['!!float 012','10'],['|\n  1.2\n','1.2'],['>\n  -1.25\n','-1.25'],['!int 012','12'],['0x10','16'],['1_000','1000'],['1_2.3_4e+2','1234'],['.5','0.5'],['1.','1'],['9007199254740993.0','9007199254740993'],['---\n1.23\n---\n1e100000','1.23']]){
   d.unmarshal_yaml(source);assert.equal(d.string(),want,source);
  }
  d.unmarshal_yaml('&value 1.2300 # exact');assert.equal(d.string_with_trailing_zeros(),'1.2300');assert.equal(d.marshal_yaml(),'1.23');d.free();
 });
 test('YAML null and errors preserve or clear complete state as Rust specifies',()=>{
  const d=D.new_from_string('12.30'),n=N.new(D.new_from_string('12.30'));n.valid=false;const before=snapshot(n);
- for(const source of ['true','".5"','"0x10"','"1_000"','[1,2]','|\n  1.2\n','---\n1\n---\n[2']){assert.throws(()=>n.unmarshal_yaml(source),library);assert.deepEqual(snapshot(n),before);}
+ for(const source of ['true','".5"','"0x10"','"1_000"','[1,2]','!!str null','|\n  1\n  2\n','---\n1\n---\n[2']){assert.throws(()=>n.unmarshal_yaml(source),library);assert.deepEqual(snapshot(n),before);}
  const saved=snapshot(d);for(const source of ['null','~','','!!null ignored']){d.unmarshal_yaml(source);assert.deepEqual(snapshot(d),saved);}
  n.unmarshal_yaml('2.500');assert.equal(n.valid,true);n.unmarshal_yaml('~');assert.deepEqual(snapshot(n),{valid:false,decimal:{coefficient:'0',scale:'0',initialized:false}});assert.equal(n.marshal_yaml(),null);
  const nil=N.new(D.default());assert.equal(nil.marshal_yaml(),'0');assert.equal(snapshot(nil).decimal.initialized,false);nil.free();n.free();d.free();

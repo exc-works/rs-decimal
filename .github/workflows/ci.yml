@@ -58,7 +58,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: exc-works/decimal
-          ref: a8791208e2d15483cf652cd2814b74b0c1a84187
+          ref: 157f215733e5bd1acf71272fcdae6d99883d3ee4
           path: .cache/go-source
       - uses: actions/setup-go@v5
         with:

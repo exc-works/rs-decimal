@@ -12,7 +12,7 @@ args = parser.parse_args()
 root = Path(__file__).resolve().parent.parent
 upstream = root / "testdata/upstream"
 manifest = json.loads((upstream / "manifest.json").read_text())
-assert manifest["commit"] == "a8791208e2d15483cf652cd2814b74b0c1a84187"
+assert manifest["commit"] == "157f215733e5bd1acf71272fcdae6d99883d3ee4"
 if args.source:
     source_sha = subprocess.check_output(["git", "-C", str(args.source), "rev-parse", "HEAD"], text=True).strip()
     assert source_sha == manifest["commit"], "wrong upstream checkout revision"

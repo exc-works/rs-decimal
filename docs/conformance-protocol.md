@@ -1,6 +1,6 @@
 # Conformance protocol v1
 
-The Go reference is pinned to `a8791208e2d15483cf652cd2814b74b0c1a84187` by its Go pseudo-version and checksum. Neither the reference nor CI resolves `main`. The Rust executor is a separate workspace package; consumers of the library do not depend on its serialization packages.
+The Go reference is pinned to `157f215733e5bd1acf71272fcdae6d99883d3ee4` by the Go module version `v0.8.1` and its checksum. Neither the reference nor CI resolves `main`. The Rust executor is a separate workspace package; consumers of the library do not depend on its serialization packages.
 
 Each UTF-8 JSONL line contains one request. stdout contains only responses, in request order. Diagnostics and panic hooks use stderr. A malformed request terminates the process; the driver reports this as a transport failure, never as a numerical error.
 
