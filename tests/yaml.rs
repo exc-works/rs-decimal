@@ -211,11 +211,8 @@ fn null_semantics_and_parser_boundaries() {
             .matches(ErrorKind::Unmarshal)
     );
     assert!(n.valid);
-    assert!(
-        n.unmarshal_yaml("|\n  1.20\n")
-            .unwrap_err()
-            .matches(ErrorKind::InvalidFormat)
-    );
+    n.unmarshal_yaml("|\n  1.20\n").unwrap();
+    assert_eq!(n.decimal.string_with_trailing_zeros(), "1.20");
     n.unmarshal_yaml("---\n1\n---\n2").unwrap();
     assert_eq!(n.decimal, Decimal::new(1));
     assert_eq!(
@@ -250,5 +247,40 @@ fn custom_tags_and_later_document_syntax() {
         );
         assert!(n.valid);
         assert_eq!(n.decimal.string_with_trailing_zeros(), "12.30");
+    }
+}
+
+#[test]
+fn tagged_and_block_scalars_preserve_digits_and_receiver_state() {
+    for (input, expected) in [
+        ("!!float '012'", "12"),
+        ("!!float \"-012\"", "-12"),
+        ("!!float 012", "10"),
+        ("!!float '9007199254740993.00'", "9007199254740993.00"),
+        ("|\n  1.25\n", "1.25"),
+        (
+            ">\n  -1.2500000000000000000001\n",
+            "-1.2500000000000000000001",
+        ),
+    ] {
+        let mut d = Decimal::default();
+        let mut n = NullDecimal::default();
+        d.unmarshal_yaml(input).unwrap();
+        n.unmarshal_yaml(input).unwrap();
+        assert_eq!(d.string_with_trailing_zeros(), expected, "{input}");
+        assert!(n.valid);
+        assert_eq!(n.decimal.string_with_trailing_zeros(), expected, "{input}");
+    }
+    for input in ["!!str null", "!!str ~", "!!float '0x10'", "|\n  1\n  2\n"] {
+        let mut d = Decimal::must_from_string("9.00");
+        let mut n = NullDecimal::new(d.clone());
+        for err in [d.unmarshal_yaml(input), n.unmarshal_yaml(input)] {
+            let err = err.unwrap_err();
+            assert!(err.matches(ErrorKind::Unmarshal), "{input}");
+            assert!(err.matches(ErrorKind::InvalidFormat), "{input}");
+        }
+        assert_eq!(d.string_with_trailing_zeros(), "9.00");
+        assert!(n.valid);
+        assert_eq!(n.decimal.string_with_trailing_zeros(), "9.00");
     }
 }

@@ -119,6 +119,15 @@ fn floor_ceil_shift_and_significant_figures() {
 }
 
 #[test]
+fn maximum_significant_figures_preserve_fractional_scale() {
+    for input in ["0.0012300", "-0.0012300"] {
+        let d = Decimal::must_from_string(input);
+        let rounded = d.significant_figures(isize::MAX, M::Unnecessary).unwrap();
+        assert_eq!(rounded.string_with_trailing_zeros(), input);
+    }
+}
+
+#[test]
 fn zero_and_trailing_zero_states() {
     let nil = Decimal::default();
     assert!(!nil.round().is_nil());

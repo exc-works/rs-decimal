@@ -1,6 +1,6 @@
 # Release candidate validation
 
-The complete implementation currently covers 166 baseline APIs, including platform mappings, with 21,579 fixed differential cases. Version 0.1.0-alpha.1 has not yet been published. Early stacked PRs were merged into intermediate branches; PR #22 integrates the complete implementation into main. Check GitHub for its current merge status. Subsequent changes must pass CI again at their latest commits.
+The complete implementation currently covers 166 baseline APIs, including platform mappings, with 21,595 fixed differential cases. Version 0.1.0-alpha.1 has not yet been published. Early stacked PRs were merged into intermediate branches; PR #22 integrates the complete implementation into main. Check GitHub for its current merge status. Subsequent changes must pass CI again at their latest commits.
 
 Historical validation on 2026-11-06, macOS arm64, Rust 1.99.1, Go 1.27.3: 512 fixed random cases, outputs/states for all 45 must-succeed cases, and independent certificates passed. A 20-second randomized run passed 251,648 cases and 188,624 independent arithmetic certificates (seed=14598561). This evidence applies to the commit tested then and does not replace checks for later commits.
 

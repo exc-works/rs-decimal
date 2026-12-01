@@ -19,8 +19,9 @@
 - Update callers, error/state regressions and the differential comparator to
   verify the intentional Go-panic/Rust-error mapping without accepting Rust panics.
 
-- Port the numerical and state contract of exc-works/decimal v0.8.0 at
-  `a8791208e2d15483cf652cd2814b74b0c1a84187` (166 mapped API declarations).
+- Align with exc-works/decimal v0.8.1, including exact decimal decoding of
+  YAML literal and folded blocks and quoted floats. The compatibility baseline is
+  `157f215733e5bd1acf71272fcdae6d99883d3ee4` (166 mapped API declarations).
 - Preserve decimal scale, uninitialized zero, seven rounding modes and exact
   integer/rational conversions; certify root/logarithm/exponential rounding.
 - Support text, Go binary and driver-neutral SQL conversion, with optional

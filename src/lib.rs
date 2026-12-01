@@ -100,7 +100,7 @@
 #![deny(missing_docs)]
 
 /// Immutable Go source revision used by the compatibility suite.
-pub const COMPATIBILITY_REVISION: &str = "a8791208e2d15483cf652cd2814b74b0c1a84187";
+pub const COMPATIBILITY_REVISION: &str = "157f215733e5bd1acf71272fcdae6d99883d3ee4";
 
 mod arithmetic;
 mod binary;

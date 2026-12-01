@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/exc-works/decimal",
-  "commit": "a8791208e2d15483cf652cd2814b74b0c1a84187",
+  "commit": "157f215733e5bd1acf71272fcdae6d99883d3ee4",
   "files": {
     "LICENSE": "26049c4a96d35cd349e38b094b02f94247ef7eb1859362bb5539a0ad92afda2e",
     "docs/correctness-gates.md": "d92be66a07466f8e7e1a0ab56ead1f4a15f025e248aa18d150d7a6316c2dfa57",
@@ -12,6 +12,6 @@
     "testdata/must_succeed.json": "f5896550114b27667bbfb45faaf5bedec649b6352bfb710ffe4f9e9280ad7dd1",
     "testdata/roots.json": "35c83272ced4eb362b6df484eed0584547070b3ddbd977fedaf01c3a14ee5ddb",
     "testdata/transcendental.json": "55f0a112610b265c00e1f75ffbe612d8b49d603bcd96ccd2026c4480b7ebc038",
-    "testdata/yaml_scalars.json": "3b4062722539c85561d44c585ece90433d823baa8bbacf081587b608fd248b19"
+    "testdata/yaml_scalars.json": "31add131e51e54cde46330c20d9ebc197fbc5a529e8959209cd0b474380bfbba"
   }
 }

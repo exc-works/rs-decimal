@@ -29,7 +29,7 @@ The [API compatibility matrix](docs/api-compatibility.md) records the implementa
 - [Web documentation and playground design](docs/web-playground-design.md): eight-language usage documentation and a browser-only Rust/Wasm bridge.
 - [Web delivery plan](docs/web-playground-pr-plan.md): stacked PR scopes, review requirements, and release gates.
 
-The plan is based on Go repository commit `a8791208e2d15483cf652cd2814b74b0c1a84187` and its v0.8.0 numerical contract. The repository is named `rs-decimal`; publication under the same name on crates.io still needs to be verified.
+The compatibility baseline is exc-works/decimal v0.8.1 at commit `157f215733e5bd1acf71272fcdae6d99883d3ee4`. This patch retains the v0.8.0 numerical contract. The repository is named `rs-decimal`; publication under the same name on crates.io still needs to be verified.
 
 To build the Rust API reference locally, run `cargo doc --all-features --open`. See the [release process](docs/releasing.md) for release checks and the [CHANGELOG](CHANGELOG.md) for version changes.
 

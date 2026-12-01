@@ -1,6 +1,6 @@
 ---
 locale: zh-Hant
-source_revision: 38cd98cd0eb4f9b158b56009f272819540665b187722c4eef35585af26929132
+source_revision: fe06a21ba8369072f900e54d22adab97d44cb526b0a3e43572c1b7e794172928
 translation_provenance: zh-Hans-terminology-reviewed
 api_id: COMPATIBILITY_REVISION
 ---
@@ -9,7 +9,7 @@ api_id: COMPATIBILITY_REVISION
 查看相容性檢查對應的上游 Go 版本。
 
 ```rust
-const COMPATIBILITY_REVISION: & str = "a8791208e2d15483cf652cd2814b74b0c1a84187"
+const COMPATIBILITY_REVISION: & str = "157f215733e5bd1acf71272fcdae6d99883d3ee4"
 ```
 
 ## 常規用法及語義
