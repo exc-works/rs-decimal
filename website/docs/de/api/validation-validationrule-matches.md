@@ -1,6 +1,6 @@
 ---
 locale: de
-source_revision: 816a5e8449654efb901339ad5516b3fdb94be2af25e3c709a61823154b83be91
+source_revision: 657ed669ab7ba4badb4f54cdb7c14609045a88f934ea121b562bef7116748f6a
 translation_provenance: en-US-german-reviewed
 api_id: "validation::ValidationRule::matches"
 ---
@@ -14,7 +14,7 @@ fn matches (& self , value : & Decimal) -> bool
 
 ## Parameter, Rückgabe und übliche Verwendung
 
-value: &Decimal/Decimal; liefert bool/boolean und erhält Regel und Wert. Regeln vergleichen exakte Decimal-Werte ohne Gleitkommakonvertierung. decimal_required prüft Initialisierung; initialisierte Null besteht daher. eq/ne/gt/gte/lt/lte vergleichen auch nicht initialisierte Null numerisch. between verwendet einschließlich geltende lower~upper-Grenzen und verlangt zusätzlich Initialisierung. positive/negative/nonzero verlangen Initialisierung. max_precision prüft gespeicherte Skala einschließlich erhaltener nachgestellter Nullen; required ist dadurch nicht impliziert.
+value: &Decimal/Decimal; liefert bool/boolean und erhält Regel und Wert. Regeln vergleichen exakte Decimal-Werte ohne Gleitkommakonvertierung. decimal_required prüft Initialisierung; initialisierte Null besteht daher. Numerische Regeln behandeln einen nicht initialisierten Decimal-Wert als Null mit Skala 0. between schließt beide Grenzen von lower~upper ein. Null erfüllt die Regeln positive, negative und nonzero nicht. max_precision prüft gespeicherte Skala einschließlich erhaltener nachgestellter Nullen; required ist dadurch nicht impliziert.
 
 <script setup>
 import MethodExample from "../../_components/MethodExample.vue";

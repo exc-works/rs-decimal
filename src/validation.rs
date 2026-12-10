@@ -86,7 +86,7 @@ impl ValidationRule {
     }
     /// Evaluates the exact rule without a float conversion.
     /// `decimal_required` checks initialization, so initialized zero is present.
-    /// Comparison and max-precision rules alone do not require initialization.
+    /// Numeric rules evaluate an uninitialized decimal as zero at scale 0.
     pub fn matches(&self, value: &Decimal) -> bool {
         match &self.kind {
             Kind::Required => !value.is_nil(),
@@ -96,10 +96,10 @@ impl ValidationRule {
             Kind::Gte(d) => value >= d,
             Kind::Lt(d) => value < d,
             Kind::Lte(d) => value <= d,
-            Kind::Between(lower, upper) => !value.is_nil() && value >= lower && value <= upper,
-            Kind::Positive => !value.is_nil() && value.is_positive(),
-            Kind::Negative => !value.is_nil() && value.is_negative(),
-            Kind::Nonzero => !value.is_nil() && !value.is_zero(),
+            Kind::Between(lower, upper) => crate::between(value, lower, upper),
+            Kind::Positive => value.is_positive(),
+            Kind::Negative => value.is_negative(),
+            Kind::Nonzero => value.is_not_zero(),
             Kind::MaxScale(max) => value.scale <= *max,
         }
     }

@@ -134,3 +134,4 @@
 {"schema_version":1,"case_id":"validation-133","operation":"messages","inputs":[],"params":{"locale":"unknown"}}
 {"schema_version":1,"case_id":"validation-134","operation":"messages","inputs":[],"params":{"locale":"fr-CA"}}
 {"schema_version":1,"case_id":"validation-135","operation":"messages","inputs":[],"params":{"locale":"zh_HK"}}
+{"schema_version":1,"case_id":"validation-136","operation":"validate","inputs":[{"coefficient":"0","scale":"0","initialized":false}],"params":{"tag":"decimal_between","parameter":"1~2"},"expected_outcome":"ok"}

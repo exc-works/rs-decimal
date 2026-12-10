@@ -3,7 +3,7 @@ module rs-decimal/tools/go-reference
 go 1.26.0
 
 require (
-	github.com/exc-works/decimal v0.8.1
+	github.com/exc-works/decimal v0.10.0
 	github.com/go-playground/validator/v10 v10.30.2
 	github.com/goccy/go-yaml v1.19.2
 )

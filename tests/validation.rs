@@ -30,11 +30,12 @@ fn exact_rules_presence_scale_and_invalid_configuration() {
             .unwrap()
             .matches(&nil)
     );
-    assert!(
-        !ValidationRule::parse("decimal_between", "0~0")
-            .unwrap()
-            .matches(&nil)
-    );
+    for (range, expected) in [("0~0", true), ("-1~1", true), ("1~2", false)] {
+        let rule = ValidationRule::parse("decimal_between", range).unwrap();
+        assert_eq!(rule.matches(&nil), expected);
+        assert_eq!(rule.matches(&Decimal::new(0)), expected);
+    }
+    assert!(nil.is_nil());
     assert!(
         ValidationRule::parse("decimal_max_precision", "0")
             .unwrap()

@@ -13,9 +13,11 @@ test('validation comparisons stay exact and precision uses retained scale',()=>{
  }
  const scaled=D.new_from_string('1.2300');assert.equal(R.parse('decimal_max_precision','2').matches(scaled),false);scaled.free();d.free();
 });
-test('required and signed rules retain Rust nil versus initialized zero semantics',()=>{
+test('numeric rules evaluate an uninitialized decimal as zero at scale 0',()=>{
  const nil=D.default(),zero=D.new(0n),negative=D.new(-1n);
- for(const [tag,param,want] of [['decimal_required','',false],['decimal_eq','0',true],['decimal_between','0~0',false],['decimal_max_precision','0',true],['decimal_nonzero','',false]]){const r=R.parse(tag,param);assert.equal(r.matches(nil),want);r.free();}
+ const before=snapshot(nil);
+ for(const [tag,param,want] of [['decimal_required','',false],['decimal_eq','0',true],['decimal_between','0~0',true],['decimal_between','1~2',false],['decimal_max_precision','0',true],['decimal_nonzero','',false]]){const r=R.parse(tag,param);assert.equal(r.matches(nil),want);r.free();}
+ assert.deepEqual(snapshot(nil),before);
  assert.equal(R.parse('decimal_required','').matches(zero),true);assert.equal(R.parse('decimal_negative','').matches(negative),true);assert.equal(R.parse('decimal_positive','').matches(zero),false);nil.free();zero.free();negative.free();
 });
 test('failed validation carries original field/tag/parameter and aggregates in caller order',()=>{

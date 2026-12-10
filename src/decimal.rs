@@ -1,18 +1,95 @@
 use crate::{
     DecimalError, ErrorKind,
-    integer::{MAX_WIRE_SCALE, pow10, precision},
+    integer::{MAX_WIRE_SCALE, Small, pow10, precision, small_pow10},
 };
 use num_bigint::BigInt;
-use num_traits::{Signed, Zero};
-use std::{cmp::Ordering, fmt, str::FromStr, sync::LazyLock};
+use num_traits::{Signed, ToPrimitive, Zero};
+use std::{
+    cmp::Ordering,
+    fmt,
+    str::FromStr,
+    sync::{LazyLock, OnceLock},
+};
 
 static ZERO_INTEGER: LazyLock<BigInt> = LazyLock::new(BigInt::zero);
+
+#[derive(Default)]
+enum Coefficient {
+    #[default]
+    Uninitialized,
+    Inline {
+        // Store the words at u64 alignment to keep Decimal compact.
+        words: [u64; 2],
+        negative: bool,
+        borrowed: OnceLock<Box<BigInt>>,
+    },
+    Big(BigInt),
+}
+
+impl Coefficient {
+    fn inline(value: Small) -> Self {
+        Self::Inline {
+            words: [value.magnitude as u64, (value.magnitude >> 64) as u64],
+            negative: value.negative,
+            borrowed: OnceLock::new(),
+        }
+    }
+
+    fn small(words: [u64; 2], negative: bool) -> Small {
+        Small {
+            magnitude: u128::from(words[0]) | (u128::from(words[1]) << 64),
+            negative,
+        }
+    }
+
+    fn as_big(&self) -> &BigInt {
+        match self {
+            Self::Uninitialized => &ZERO_INTEGER,
+            Self::Inline {
+                words,
+                negative,
+                borrowed,
+            } => {
+                if *words == [0, 0] {
+                    &ZERO_INTEGER
+                } else {
+                    borrowed.get_or_init(|| Box::new(Self::small(*words, *negative).to_big()))
+                }
+            }
+            Self::Big(value) => value,
+        }
+    }
+}
+
+impl Clone for Coefficient {
+    fn clone(&self) -> Self {
+        match self {
+            Self::Uninitialized => Self::Uninitialized,
+            Self::Inline {
+                words, negative, ..
+            } => Self::inline(Self::small(*words, *negative)),
+            Self::Big(value) => Self::Big(value.clone()),
+        }
+    }
+}
+
+impl fmt::Debug for Coefficient {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Uninitialized => Option::<BigInt>::None.fmt(f),
+            Self::Inline {
+                words, negative, ..
+            } => Some(Self::small(*words, *negative).to_big()).fmt(f),
+            Self::Big(value) => Some(value).fmt(f),
+        }
+    }
+}
 
 /// Arbitrary-size coefficient times 10 to the negative scale.
 /// Default is an uninitialized numerical zero; constructors initialize it.
 #[derive(Clone, Debug, Default)]
 pub struct Decimal {
-    pub(crate) coefficient: Option<BigInt>,
+    coefficient: Coefficient,
     pub(crate) scale: usize,
 }
 
@@ -36,26 +113,60 @@ impl NullDecimal {
 
 impl Decimal {
     pub(crate) fn from_parts(coefficient: BigInt, scale: usize) -> Self {
+        if let Some(magnitude) = coefficient.magnitude().to_u128() {
+            Self::from_small(Small::new(magnitude, coefficient.is_negative()), scale)
+        } else {
+            Self::from_owned_parts(coefficient, scale)
+        }
+    }
+    // Keep caller-owned BigInt storage available to into_coefficient unchanged.
+    pub(crate) fn from_owned_parts(coefficient: BigInt, scale: usize) -> Self {
+        Self::from_storage(Coefficient::Big(coefficient), scale)
+    }
+    pub(crate) fn from_small(value: Small, scale: usize) -> Self {
+        Self::from_storage(Coefficient::inline(value), scale)
+    }
+    fn from_storage(coefficient: Coefficient, scale: usize) -> Self {
         // Public boundaries validate scale; arithmetic preserves this invariant.
         assert!(
             scale <= isize::MAX as usize,
             "invalid internal decimal scale"
         );
-        Self {
-            coefficient: Some(coefficient),
-            scale,
+        Self { coefficient, scale }
+    }
+    pub(crate) fn small(&self) -> Option<Small> {
+        match &self.coefficient {
+            Coefficient::Uninitialized => Some(Small::new(0, false)),
+            Coefficient::Inline {
+                words, negative, ..
+            } => Some(Coefficient::small(*words, *negative)),
+            Coefficient::Big(_) => None,
         }
     }
     pub(crate) fn raw(&self) -> &BigInt {
-        self.coefficient.as_ref().unwrap_or(&ZERO_INTEGER)
+        self.coefficient.as_big()
+    }
+    pub(crate) fn take_coefficient(self) -> BigInt {
+        match self.coefficient {
+            Coefficient::Uninitialized => BigInt::ZERO,
+            Coefficient::Inline {
+                words,
+                negative,
+                borrowed,
+            } => borrowed.into_inner().map_or_else(
+                || Coefficient::small(words, negative).to_big(),
+                |value| *value,
+            ),
+            Coefficient::Big(value) => value,
+        }
     }
     /// Creates an initialized integer with scale zero.
     pub fn new(value: i64) -> Self {
-        Self::from_parts(BigInt::from(value), 0)
+        Self::from_small(Small::signed(i128::from(value)), 0)
     }
     /// Creates an initialized native-width integer with scale zero.
     pub fn new_from_int(value: isize) -> Self {
-        Self::from_parts(BigInt::from(value), 0)
+        Self::from_small(Small::signed(value as i128), 0)
     }
     /// Clones the value, including its scale and initialization state.
     pub fn new_from_decimal(value: &Self) -> Self {
@@ -66,7 +177,10 @@ impl Decimal {
     /// # Errors
     /// Returns `InvalidPrecision` when `prec` is negative.
     pub fn new_with_prec(value: i64, prec: isize) -> Result<Self, DecimalError> {
-        Ok(Self::from_parts(BigInt::from(value), precision(prec)?))
+        Ok(Self::from_small(
+            Small::signed(i128::from(value)),
+            precision(prec)?,
+        ))
     }
     /// Creates a signed coefficient at `prec` decimal places. See [`Self::new_with_prec`].
     pub fn new_from_int64(value: i64, prec: isize) -> Result<Self, DecimalError> {
@@ -77,7 +191,10 @@ impl Decimal {
     /// # Errors
     /// Returns `InvalidPrecision` when `prec` is negative.
     pub fn new_from_uint64(value: u64, prec: isize) -> Result<Self, DecimalError> {
-        Ok(Self::from_parts(BigInt::from(value), precision(prec)?))
+        Ok(Self::from_small(
+            Small::new(u128::from(value), false),
+            precision(prec)?,
+        ))
     }
     /// Copies an arbitrary-size integer with scale zero.
     /// Use [`Self::try_from_coefficient`] to transfer ownership instead.
@@ -99,8 +216,8 @@ impl Decimal {
     /// Returns `InvalidPrecision` when `prec` is negative.
     pub fn new_with_append_prec(value: i64, prec: isize) -> Result<Self, DecimalError> {
         let p = precision(prec)?;
-        if value == 0 {
-            return Ok(Self::from_parts(BigInt::zero(), p));
+        if let Some(coefficient) = Small::signed(i128::from(value)).scale_up(p) {
+            return Ok(Self::from_small(coefficient, p));
         }
         Ok(Self::from_parts(BigInt::from(value) * pow10(p), p))
     }
@@ -110,8 +227,8 @@ impl Decimal {
     /// Returns `InvalidPrecision` when `prec` is negative.
     pub fn new_from_uint_with_append_prec(value: u64, prec: isize) -> Result<Self, DecimalError> {
         let p = precision(prec)?;
-        if value == 0 {
-            return Ok(Self::from_parts(BigInt::zero(), p));
+        if let Some(coefficient) = Small::new(u128::from(value), false).scale_up(p) {
+            return Ok(Self::from_small(coefficient, p));
         }
         Ok(Self::from_parts(BigInt::from(value) * pow10(p), p))
     }
@@ -134,7 +251,8 @@ impl Decimal {
     /// Returns an independent copy of the unscaled integer coefficient.
     /// Use [`Self::coefficient`] to borrow or [`Self::into_coefficient`] to move it.
     pub fn big_int(&self) -> BigInt {
-        self.raw().clone()
+        self.small()
+            .map_or_else(|| self.raw().clone(), Small::to_big)
     }
     /// Decimal places, not significant digits.
     pub fn precision(&self) -> isize {
@@ -142,13 +260,18 @@ impl Decimal {
     }
     /// Reports whether this is the uninitialized zero produced by [`Default`].
     pub fn is_nil(&self) -> bool {
-        self.coefficient.is_none()
+        matches!(self.coefficient, Coefficient::Uninitialized)
     }
     /// Returns -1, 0, or 1; uninitialized zero has sign 0.
     pub fn sign(&self) -> i32 {
-        if self.raw().is_zero() {
+        if let Some(value) = self.small() {
+            let nonzero = i32::from(value.magnitude != 0);
+            return if value.negative { -nonzero } else { nonzero };
+        }
+        let value = self.raw();
+        if value.is_zero() {
             0
-        } else if self.raw().is_negative() {
+        } else if value.is_negative() {
             -1
         } else {
             1
@@ -172,10 +295,16 @@ impl Decimal {
     }
     /// Negates the coefficient, preserving scale and initializing the result.
     pub fn neg(&self) -> Self {
+        if let Some(value) = self.small() {
+            return Self::from_small(Small::new(value.magnitude, !value.negative), self.scale);
+        }
         Self::from_parts(-self.raw(), self.scale)
     }
     /// Returns the absolute value, preserving scale and initializing the result.
     pub fn abs(&self) -> Self {
+        if let Some(value) = self.small() {
+            return Self::from_small(Small::new(value.magnitude, false), self.scale);
+        }
         Self::from_parts(self.raw().abs(), self.scale)
     }
     /// Go-compatible three-way comparison (-1, 0, 1).
@@ -233,6 +362,18 @@ impl Decimal {
         if sign == 0 {
             return Ordering::Equal;
         }
+        if let (Some(left), Some(right)) = (self.small(), other.small()) {
+            let magnitude = if self.scale <= other.scale {
+                left.abs_cmp(right, other.scale - self.scale)
+            } else {
+                right.abs_cmp(left, self.scale - other.scale).reverse()
+            };
+            return if sign < 0 {
+                magnitude.reverse()
+            } else {
+                magnitude
+            };
+        }
         if self.scale == other.scale {
             return self.raw().cmp(other.raw());
         }
@@ -279,19 +420,52 @@ impl FromStr for Decimal {
         } else {
             (mantissa, "")
         };
-        if whole.is_empty()
-            || !whole
-                .bytes()
-                .chain(fraction.bytes())
-                .all(|c| c.is_ascii_digit())
-        {
+        if whole.is_empty() {
             return Err(invalid());
         }
         let scale = fraction.len() as i128 - i128::from(exponent);
         if scale.abs() > MAX_WIRE_SCALE as i128 {
             return Err(invalid());
         }
-        let mut coefficient = parse_coefficient(whole, fraction);
+        let mut digits = whole.bytes().chain(fraction.bytes());
+        let len = whole.len() + fraction.len();
+        if len <= 19 {
+            let magnitude = parse_u64_digits(digits).ok_or_else(invalid)?;
+            if let Some(value) = parsed_small(u128::from(magnitude), negative, scale) {
+                return Ok(value);
+            }
+        } else if len <= 39 {
+            // 19-digit blocks fit in u64. Combine with u128 only at block boundaries.
+            let magnitude = if whole.len() <= 19 && fraction.len() <= 19 {
+                let integer = parse_u64_digits(whole.bytes()).ok_or_else(invalid)?;
+                let fractional = parse_u64_digits(fraction.bytes()).ok_or_else(invalid)?;
+                Some(
+                    u128::from(integer) * small_pow10(fraction.len()).unwrap()
+                        + u128::from(fractional),
+                )
+            } else {
+                let first = parse_u64_digits(digits.by_ref().take(19)).ok_or_else(invalid)?;
+                let second_len = (len - 19).min(19);
+                let second =
+                    parse_u64_digits(digits.by_ref().take(second_len)).ok_or_else(invalid)?;
+                let magnitude =
+                    u128::from(first) * small_pow10(second_len).unwrap() + u128::from(second);
+                if len == 39 {
+                    let last = parse_u64_digits(digits).ok_or_else(invalid)?;
+                    magnitude
+                        .checked_mul(10)
+                        .and_then(|n| n.checked_add(u128::from(last)))
+                } else {
+                    Some(magnitude)
+                }
+            };
+            if let Some(value) = magnitude.and_then(|n| parsed_small(n, negative, scale)) {
+                return Ok(value);
+            }
+        } else if !digits.all(|byte| byte.is_ascii_digit()) {
+            return Err(invalid());
+        }
+        let mut coefficient = parse_big_coefficient(whole, fraction);
         if scale < 0 && !coefficient.is_zero() {
             coefficient *= pow10((-scale) as usize);
         }
@@ -307,17 +481,30 @@ impl FromStr for Decimal {
     }
 }
 
-// Syntax is validated by FromStr before entering this function. The common
-// money/integer path fits in u64: 18 decimal digits are strictly below u64::MAX.
-// Avoid BigInt's generic digit parser and an intermediate concatenated string.
-fn parse_coefficient(whole: &str, fraction: &str) -> BigInt {
-    if whole.len() + fraction.len() <= 18 {
-        let magnitude = whole
-            .bytes()
-            .chain(fraction.bytes())
-            .fold(0u64, |value, digit| value * 10 + u64::from(digit - b'0'));
-        return BigInt::from(magnitude);
+fn parse_u64_digits(digits: impl Iterator<Item = u8>) -> Option<u64> {
+    let mut magnitude = 0;
+    for byte in digits {
+        let digit = byte.wrapping_sub(b'0');
+        if digit > 9 {
+            return None;
+        }
+        magnitude = magnitude * 10 + u64::from(digit);
     }
+    Some(magnitude)
+}
+
+fn parsed_small(magnitude: u128, negative: bool, scale: i128) -> Option<Decimal> {
+    let value = Small::new(magnitude, negative);
+    if magnitude == 0 {
+        Some(Decimal::from_small(value, 0))
+    } else if scale < 0 {
+        Some(Decimal::from_small(value.scale_up((-scale) as usize)?, 0))
+    } else {
+        Some(Decimal::from_small(value, scale as usize))
+    }
+}
+
+fn parse_big_coefficient(whole: &str, fraction: &str) -> BigInt {
     if fraction.is_empty() {
         return BigInt::parse_bytes(whole.as_bytes(), 10).expect("validated decimal digits");
     }
@@ -375,4 +562,59 @@ pub fn min(a: &Decimal, b: &Decimal) -> Decimal {
 /// Tests the inclusive numerical range `lower <= v <= upper`.
 pub fn between(v: &Decimal, lower: &Decimal, upper: &Decimal) -> bool {
     v >= lower && v <= upper
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{sync::Barrier, thread};
+
+    #[test]
+    fn inline_coefficients_promote_and_demote_at_the_unsigned_boundary() {
+        let max = Decimal::from(u128::MAX);
+        let one = Decimal::new(1);
+        let wide = max.add(&one);
+        assert!(wide.small().is_none());
+        assert!(wide.neg().small().is_none());
+        assert_eq!(wide.sub(&one).small().unwrap().magnitude, u128::MAX);
+        let min = wide.neg().add(&one);
+        assert!(min.small().unwrap().negative);
+        assert_eq!(min.small().unwrap().magnitude, u128::MAX);
+        assert_eq!(min.to_string(), format!("-{}", u128::MAX));
+        let zero = min.add(&max);
+        assert_eq!(zero.small().unwrap().magnitude, 0);
+        assert!(!zero.small().unwrap().negative);
+        assert!(!zero.is_nil());
+    }
+
+    #[test]
+    fn small_arithmetic_leaves_the_thread_safe_coefficient_borrow_lazy() {
+        let a = Decimal::must_from_string("1234.565");
+        let b = Decimal::must_from_string("-3.1275");
+        assert_eq!(a.add(&b).string(), "1231.4375");
+        assert_eq!(a.mul_exact(&b).unwrap().string(), "-3861.1020375");
+        assert_eq!(a.round_with_prec(2).unwrap().string(), "1234.56");
+        let Coefficient::Inline { borrowed, .. } = &a.coefficient else {
+            panic!("money coefficient must be inline");
+        };
+        assert!(borrowed.get().is_none());
+
+        let start = Barrier::new(4);
+        thread::scope(|scope| {
+            let borrows: Vec<_> = (0..4)
+                .map(|_| {
+                    scope.spawn(|| {
+                        start.wait();
+                        a.coefficient()
+                    })
+                })
+                .collect();
+            for borrow in borrows {
+                let value = borrow.join().unwrap();
+                assert_eq!(*value, BigInt::from(1234565));
+                assert!(std::ptr::eq(value, a.coefficient()));
+            }
+        });
+        assert!(borrowed.get().is_some());
+    }
 }

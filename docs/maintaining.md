@@ -20,7 +20,7 @@ Public APIs retain Go-compatible naming; internal names should make units clear,
 | validation / validation::messages | Numerical rules and message rendering / separately stored language templates |
 | config | Explicit input types and Serde field adapters that preserve raw JSON |
 
-`raw()` only borrows the coefficient. Arithmetic alignment borrows coefficients with the same scale and allocates only for nonzero values that need shifting. This avoids repeated cloning and keeps the invariant that alignment preserves precision in one place. Parsing validates the full syntax before using a u64 path for up to 18 digits. Longer inputs still use arbitrary-precision integers; the fast path must not become an input-range limit.
+`small()` reads the sign and magnitude without allocating. Checked native arithmetic falls back to the BigInt path when an intermediate exceeds u128. `raw()` borrows a BigInt and materializes the cached value on the first nonzero inline borrow. Parsing validates digits while accumulating small coefficients and falls back to arbitrary-precision parsing for larger input. Test both representations and transitions in each direction.
 
 ## Acceptance criteria for numerical changes
 

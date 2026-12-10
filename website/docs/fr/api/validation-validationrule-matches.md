@@ -1,6 +1,6 @@
 ---
 locale: fr
-source_revision: 816a5e8449654efb901339ad5516b3fdb94be2af25e3c709a61823154b83be91
+source_revision: 657ed669ab7ba4badb4f54cdb7c14609045a88f934ea121b562bef7116748f6a
 translation_provenance: en-US-french-reviewed
 api_id: "validation::ValidationRule::matches"
 ---
@@ -14,7 +14,7 @@ fn matches (& self , value : & Decimal) -> bool
 
 ## Paramètres, résultat et utilisation courante
 
-value : &Decimal/Decimal ; renvoie bool/boolean et préserve la règle comme la valeur. Les règles comparent exactement les valeurs Decimal sans conversion flottante. decimal_required vérifie l’initialisation : un zéro initialisé passe donc le test. eq/ne/gt/gte/lt/lte comparent numériquement, même pour un zéro non initialisé. between utilise lower~upper avec bornes incluses et exige en plus l’initialisation. positive/negative/nonzero exigent l’initialisation. max_precision vérifie l’échelle stockée, y compris les zéros finaux conservés ; cela n’implique pas required.
+value : &Decimal/Decimal ; renvoie bool/boolean et préserve la règle comme la valeur. Les règles comparent exactement les valeurs Decimal sans conversion flottante. decimal_required vérifie l’initialisation : un zéro initialisé passe donc le test. Les règles numériques traitent un Decimal non initialisé comme un zéro à l’échelle 0. between inclut les deux bornes de lower~upper. Zéro échoue aux règles positive, negative et nonzero. max_precision vérifie l’échelle stockée, y compris les zéros finaux conservés ; cela n’implique pas required.
 
 <script setup>
 import MethodExample from "../../_components/MethodExample.vue";

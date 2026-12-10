@@ -1,4 +1,5 @@
-use crate::{BigInt, Decimal, DecimalError, RoundingMode};
+use crate::{BigInt, Decimal, DecimalError, RoundingMode, integer::Small};
+use num_traits::ToPrimitive;
 use std::ops::{Add, Neg, Sub};
 
 /// Moves an arbitrary-size integer into an initialized scale-zero Decimal.
@@ -12,7 +13,7 @@ use std::ops::{Add, Neg, Sub};
 /// ```
 impl From<BigInt> for Decimal {
     fn from(value: BigInt) -> Self {
-        Self::from_parts(value, 0)
+        Self::from_owned_parts(value, 0)
     }
 }
 
@@ -26,7 +27,11 @@ macro_rules! from_integer {
         )]
         impl From<$integer> for Decimal {
             fn from(value: $integer) -> Self {
-                Self::from_parts(BigInt::from(value), 0)
+                let coefficient = value.to_u128().map_or_else(
+                    || Small::signed(value as i128),
+                    |magnitude| Small::new(magnitude, false),
+                );
+                Self::from_small(coefficient, 0)
             }
         }
     )* };

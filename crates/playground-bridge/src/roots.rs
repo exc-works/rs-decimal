@@ -25,7 +25,7 @@ fn preflight(value: &CoreDecimal, degree: i64, prec: i32) -> Result<(), &'static
     // Bound scaled numerator/denominator, Newton powers, and midpoint certification.
     // ceil(bits / degree) contributes at most another degree; reserve three degrees
     // for the doubled candidate and its power, plus small carry/denominator slack.
-    let bits = value.coefficient().bits() + 4 * shift.unsigned_abs() + 3 * degree as u64 + 4;
+    let bits = value.bit_len() as u64 + 4 * shift.unsigned_abs() + 3 * degree as u64 + 4;
     if bits > limits::COEFFICIENT_BITS {
         return Err("playground root exceeds intermediate coefficient budget");
     }

@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.1.0-alpha.1 — unreleased
+## 0.1.0-alpha.1 — 2026-12-10
+
+- Store small coefficients as inline signed magnitudes and use native `u128`
+  arithmetic for parsing, arithmetic, rounding and binary conversion. Larger
+  coefficients use arbitrary precision. The first `coefficient()` borrow of
+  a nonzero inline value materializes a cached `BigInt`.
 
 - Avoid enormous powers of ten when rounding tiny values, multiplying at reduced
   precision, dividing by a sufficiently scaled denominator, or computing zero
@@ -19,17 +24,20 @@
 - Update callers, error/state regressions and the differential comparator to
   verify the intentional Go-panic/Rust-error mapping without accepting Rust panics.
 
-- Align with exc-works/decimal v0.8.1, including exact decimal decoding of
-  YAML literal and folded blocks and quoted floats. The compatibility baseline is
-  `157f215733e5bd1acf71272fcdae6d99883d3ee4` (166 mapped API declarations).
+- Align with exc-works/decimal v0.10.0 at
+  `c828ca07332c3c70d1ea5713c6c3a00288a51acd` (166 mapped API declarations).
+  `decimal_between` now accepts an uninitialized Decimal if the inclusive range
+  contains zero. Use `decimal_required` to check that a field was initialized.
+  Differential tests cover both sides of Go's 128-bit coefficient boundary.
+- Decode YAML literal and folded blocks and quoted floats as exact decimals.
 - Preserve decimal scale, uninitialized zero, seven rounding modes and exact
   integer/rational conversions; certify root/logarithm/exponential rounding.
 - Support text, Go binary and driver-neutral SQL conversion, with optional
   JSON, Serde, YAML, XML, BSON, SQLx PostgreSQL, validation and configuration.
 - Supply fixed cross-language fixtures, an independent rational/interval oracle,
   32/64-bit paired checks, platform CI and real PostgreSQL round-trip tests.
+- Capture actual operand state after differential operations, including failures.
 - Document precision, null, error and panic contracts with executable examples.
 
 This is an alpha API. Rust-specific mappings and intentional compatibility
-boundaries are recorded in `docs/api-compatibility.md`. No crate has been
-published by this change; publication requires a separately selected release commit.
+boundaries are recorded in `docs/api-compatibility.md`.

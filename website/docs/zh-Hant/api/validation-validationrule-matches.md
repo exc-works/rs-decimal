@@ -1,6 +1,6 @@
 ---
 locale: zh-Hant
-source_revision: 816a5e8449654efb901339ad5516b3fdb94be2af25e3c709a61823154b83be91
+source_revision: 657ed669ab7ba4badb4f54cdb7c14609045a88f934ea121b562bef7116748f6a
 translation_provenance: zh-Hans-terminology-reviewed
 api_id: "validation::ValidationRule::matches"
 ---
@@ -14,7 +14,7 @@ fn matches (& self , value : & Decimal) -> bool
 
 ## 參數、回傳值及常規用法
 
-value: &Decimal/Decimal；回傳 bool/boolean，並保留規則與數值。規則精確比較 Decimal，不經過浮點轉換。decimal_required 檢查初始化，因此已初始化零透過。eq/ne/gt/gte/lt/lte 按數值比較，包括未初始化零。between 使用包含端點的 lower~upper，且額外要求初始化。positive/negative/nonzero 要求初始化。max_precision 檢查儲存的 scale，包括保留的末尾零；它不隱含 required。
+value: &Decimal/Decimal；回傳 bool/boolean，並保留規則與數值。規則精確比較 Decimal，不經過浮點轉換。decimal_required 檢查初始化，因此已初始化零透過。數值規則將未初始化的 Decimal 視為 scale 為 0 的零。between 包含 lower~upper 的兩個端點。零無法通過 positive、negative 或 nonzero 驗證。max_precision 檢查儲存的 scale，包括保留的末尾零；它不隱含 required。
 
 <script setup>
 import MethodExample from "../../_components/MethodExample.vue";

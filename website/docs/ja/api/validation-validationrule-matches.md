@@ -1,6 +1,6 @@
 ---
 locale: ja
-source_revision: 816a5e8449654efb901339ad5516b3fdb94be2af25e3c709a61823154b83be91
+source_revision: 657ed669ab7ba4badb4f54cdb7c14609045a88f934ea121b562bef7116748f6a
 translation_provenance: en-US-japanese-reviewed
 api_id: "validation::ValidationRule::matches"
 ---
@@ -14,7 +14,7 @@ fn matches (& self , value : & Decimal) -> bool
 
 ## 引数、戻り値、通常の使い方
 
-value: &Decimal/Decimal。bool/boolean を返し、規則と値の両方を保持します。規則は浮動小数点変換なしに正確な Decimal 値を比較します。decimal_required は初期化状態を調べるため、初期化済みのゼロは通過します。eq/ne/gt/gte/lt/lte は未初期化のゼロも数値として比較します。between は両端を含む lower~upper を使い、初期化も要求します。positive/negative/nonzero も初期化を要求します。max_precision は末尾のゼロを含む保存スケールを調べ、required は暗黙に要求しません。
+value: &Decimal/Decimal。bool/boolean を返し、規則と値の両方を保持します。規則は浮動小数点変換なしに正確な Decimal 値を比較します。decimal_required は初期化状態を調べるため、初期化済みのゼロは通過します。数値ルールは未初期化の Decimal をスケール 0 のゼロとして扱います。between の lower~upper は両端を含みます。ゼロは positive、negative、nonzero の各ルールを満たしません。max_precision は末尾のゼロを含む保存スケールを調べ、required は暗黙に要求しません。
 
 <script setup>
 import MethodExample from "../../_components/MethodExample.vue";

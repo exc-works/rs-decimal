@@ -1,6 +1,6 @@
 # Alpha release process
 
-The current version is `0.1.0-alpha.1` and has not yet been published. Merge stacked PRs from the bottom up, retargeting the next layer's base to main before each merge. Confirm that the final main includes every layer, then run release validation against that commit.
+Version `0.1.0-alpha.1` is the first alpha release. Validate the selected release commit on main.
 
 ## Validate the candidate commit
 

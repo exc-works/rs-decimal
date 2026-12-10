@@ -2,6 +2,8 @@
 
 Source: `https://github.com/exc-works/decimal`, revision `157f215733e5bd1acf71272fcdae6d99883d3ee4`. MIT license: [LICENSE](../../LICENSE).
 
+The oracle remains an extraction from that revision. The corresponding v0.10.0 tests use public Decimal accessors for the new coefficient representation and retain the same independent rounding algorithms.
+
 - `reference_rounding.go`: `roundedRationalReference` from `arithmetic_scale_test.go` (whole original file SHA-256 `c13c2a3699270e8b13a1f814153a4a22a495551d36149a452e9656b5911c6095`). Changes: package name, standalone mode constants and `RoundingMode` parameter changed to `int`; exact-neighbor algorithm unchanged.
 - Request handling and exact-addition verification are new test infrastructure. No production decimal package is imported.
 

@@ -38,7 +38,7 @@ Planned optional features are serde, json, yaml, xml, and bson. Serde provides t
 
 ```rust
 pub struct Decimal {
-    coefficient: Option<BigInt>,
+    coefficient: Coefficient,
     scale: usize,
 }
 
@@ -48,13 +48,13 @@ pub struct NullDecimal {
 }
 ```
 
-Decimal fields are private. None means uninitialized and requires internal scale=0. Some(0) is initialized zero and may carry a nonzero scale. Default returns an uninitialized value. Numerical equality does not require identical representation: 1.0 equals 1.00. Tests must additionally compare scale and initialization state.
+Decimal fields are private. The coefficient has an uninitialized, inline signed magnitude, or owned BigInt representation. Default returns uninitialized zero at scale zero. Initialized zero may carry a nonzero scale. Numerical equality treats 1.0 and 1.00 as equal. Tests must additionally compare scale and initialization state.
 
 Internally, scale uses usize, but the public compatibility limit is isize::MAX, matching the nonnegative range of Go int at the same bit width. Compatibility interfaces accepting precision/shift use isize to preserve error paths for negative arguments. Intermediate scale arithmetic uses checked operations or wider integers. Entry points such as MulExact retain their own original limits rather than sharing the parser's limit.
 
 The first release pairs Go/Rust at the same bit width. Fixtures mark native-integer boundaries that intentionally differ between 32-bit and 64-bit platforms. Binary encoding's u32 scale is platform-independent and checked before conversion to a native type.
 
-Arithmetic accepts &self and &Decimal and returns new values. Provide Clone, not Copy. Big-integer accessors return copies. Cached powers of ten are read-only; operations exclusively own temporary buffers. Start with directly owned BigInt values, without introducing Arc or interior mutability in advance.
+Arithmetic borrows operands and returns new values. Coefficients that fit use native u128 arithmetic with checked promotion to BigInt. Rust's borrowed coefficient accessor uses a thread-safe lazy cache for inline values. Owned BigInt inputs can transfer their storage to and from Decimal. Temporary arithmetic buffers are independently owned.
 
 Implement PartialEq/Ord manually based on mathematical value, rather than deriving structural equality. If Hash is implemented, equal values with different scales must have the same hash. For numerically equal operands, Max/Min returns the first operand's representation, including uninitialized state. Express constants as read-only constants or constructors without copying Go's reassignable global-variable mechanism.
 

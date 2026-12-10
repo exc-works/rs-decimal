@@ -15,8 +15,8 @@ fn bound(bits: u64) -> Result<(), &'static str> {
 }
 pub(super) fn aligned(a: &CoreDecimal, b: &CoreDecimal) -> Result<(), &'static str> {
     let scale = a.scale().max(b.scale());
-    let a_bits = a.coefficient().bits() + (scale - a.scale()) as u64 * 4;
-    let b_bits = b.coefficient().bits() + (scale - b.scale()) as u64 * 4;
+    let a_bits = a.bit_len() as u64 + (scale - a.scale()) as u64 * 4;
+    let b_bits = b.bit_len() as u64 + (scale - b.scale()) as u64 * 4;
     bound(a_bits.max(b_bits) + 1)
 }
 fn product(a: &CoreDecimal, b: &CoreDecimal, prec: i32) -> Result<(), &'static str> {
@@ -28,7 +28,7 @@ fn product(a: &CoreDecimal, b: &CoreDecimal, prec: i32) -> Result<(), &'static s
         return Err("playground product exceeds scale budget");
     }
     let growth = prec.saturating_sub(a.scale() + b.scale()) as u64 * 4;
-    bound(a.coefficient().bits() + b.coefficient().bits() + growth)
+    bound(a.bit_len() as u64 + b.bit_len() as u64 + growth)
 }
 fn quotient(a: &CoreDecimal, b: &CoreDecimal, prec: i32) -> Result<(), &'static str> {
     // Core checks invalid precision and division by zero before allocation.
@@ -43,9 +43,9 @@ fn quotient(a: &CoreDecimal, b: &CoreDecimal, prec: i32) -> Result<(), &'static 
     }
     let shift = prec as i64 - a.scale() as i64 + b.scale() as i64;
     if shift >= 0 {
-        bound(a.coefficient().bits() + shift as u64 * 4)
+        bound(a.bit_len() as u64 + shift as u64 * 4)
     } else {
-        bound(b.coefficient().bits() + shift.unsigned_abs() * 4)
+        bound(b.bit_len() as u64 + shift.unsigned_abs() * 4)
     }
 }
 #[wasm_bindgen]
@@ -81,7 +81,7 @@ impl Decimal {
     pub fn add_raw(&self, value: &str) -> Result<Decimal, JsValue> {
         tick()?;
         let value = constructors::signed(value)?;
-        bound(self.inner.coefficient().bits().max(64) + 1).map_err(resource_error)?;
+        bound((self.inner.bit_len() as u64).max(64) + 1).map_err(resource_error)?;
         Ok(Self {
             inner: self.inner.add_raw(value),
         })
@@ -89,7 +89,7 @@ impl Decimal {
     pub fn sub_raw(&self, value: &str) -> Result<Decimal, JsValue> {
         tick()?;
         let value = constructors::signed(value)?;
-        bound(self.inner.coefficient().bits().max(64) + 1).map_err(resource_error)?;
+        bound((self.inner.bit_len() as u64).max(64) + 1).map_err(resource_error)?;
         Ok(Self {
             inner: self.inner.sub_raw(value),
         })
