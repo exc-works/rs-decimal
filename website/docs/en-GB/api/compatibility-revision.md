@@ -1,6 +1,6 @@
 ---
 locale: en-GB
-source_revision: fe06a21ba8369072f900e54d22adab97d44cb526b0a3e43572c1b7e794172928
+source_revision: a5264fb4d8caf924f565682155c11bc55a6e22abcc8c08433364b921ebabb3e8
 translation_provenance: en-US-reviewed-reuse
 api_id: COMPATIBILITY_REVISION
 ---
@@ -9,7 +9,7 @@ api_id: COMPATIBILITY_REVISION
 Inspect the upstream Go revision used for compatibility checks.
 
 ```rust
-const COMPATIBILITY_REVISION: & str = "157f215733e5bd1acf71272fcdae6d99883d3ee4"
+const COMPATIBILITY_REVISION: & str = "c828ca07332c3c70d1ea5713c6c3a00288a51acd"
 ```
 
 ## Normal usage and semantics

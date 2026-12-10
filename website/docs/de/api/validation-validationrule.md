@@ -1,6 +1,6 @@
 ---
 locale: de
-source_revision: 4a04c1296f4a9e4d0c1eac8d1707242f3d7b87d7302eac99dc6a590f2c03208e
+source_revision: e0ebce56300296b6ce57ab849d5c8e68ca33789ea299ad6643e57ed28e4408b4
 translation_provenance: en-US-german-reviewed
 api_id: "validation::ValidationRule"
 ---
@@ -14,7 +14,7 @@ pub struct ValidationRule
 
 ## Parameter, Rückgabe und übliche Verwendung
 
-Mit parse(tag, parameter) eine Regel erzeugen und für matches oder validate wiederverwenden. Regelparameter werden einmal bei Konstruktion geprüft; Browserhandles gehören zu einem Lauf und können explizit freigegeben werden. Regeln vergleichen exakte Decimal-Werte ohne Gleitkommakonvertierung. decimal_required prüft Initialisierung; initialisierte Null besteht daher. eq/ne/gt/gte/lt/lte vergleichen auch nicht initialisierte Null numerisch. between verwendet einschließlich geltende lower~upper-Grenzen und verlangt zusätzlich Initialisierung. positive/negative/nonzero verlangen Initialisierung. max_precision prüft gespeicherte Skala einschließlich erhaltener nachgestellter Nullen; required ist dadurch nicht impliziert.
+Mit parse(tag, parameter) eine Regel erzeugen und für matches oder validate wiederverwenden. Regelparameter werden einmal bei Konstruktion geprüft; Browserhandles gehören zu einem Lauf und können explizit freigegeben werden. Regeln vergleichen exakte Decimal-Werte ohne Gleitkommakonvertierung. decimal_required prüft Initialisierung; initialisierte Null besteht daher. Numerische Regeln behandeln einen nicht initialisierten Decimal-Wert als Null mit Skala 0. between schließt beide Grenzen von lower~upper ein. Null erfüllt die Regeln positive, negative und nonzero nicht. max_precision prüft gespeicherte Skala einschließlich erhaltener nachgestellter Nullen; required ist dadurch nicht impliziert.
 
 <script setup>
 import MethodExample from "../../_components/MethodExample.vue";

@@ -1,9 +1,9 @@
 use rs_decimal::{BigInt, BigRational, Decimal, DecimalError, RoundingMode};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::{Value, json};
 use std::io::{self, BufRead, Write};
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct State {
     coefficient: String,
@@ -55,29 +55,52 @@ struct Request {
 }
 
 fn execute(req: &Request) -> Value {
-    execute_inner(req).unwrap_or_else(|error| {
-        json!({
-            "schema_version": 1, "case_id": req.case_id,
-            "outcome": "error", "inputs_after": req.inputs,
+    let mut values = Vec::with_capacity(req.inputs.len());
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        if req.schema_version != 1 || req.case_id.is_empty() || !req.inputs.iter().all(State::valid)
+        {
+            return Ok(json!({
+                "schema_version": 1, "case_id": req.case_id,
+                "outcome": "protocol_error", "error_kinds": []
+            }));
+        }
+        values.extend(req.inputs.iter().map(State::decimal));
+        execute_inner(req, &values)
+    }));
+    let mut response = match result {
+        Ok(Ok(response)) => response,
+        Ok(Err(error)) => json!({
+            "schema_version": 1, "case_id": req.case_id, "outcome": "error",
             "error_kinds": error.kinds().iter().map(|kind| format!("{kind:?}")).collect::<Vec<_>>()
-        })
-    })
+        }),
+        Err(panic) => {
+            let kinds = if let Some(error) = panic.downcast_ref::<DecimalError>() {
+                error
+                    .kinds()
+                    .iter()
+                    .map(|kind| format!("{kind:?}"))
+                    .collect()
+            } else {
+                vec!["Assertion".into()]
+            };
+            json!({"schema_version": 1, "case_id": req.case_id, "outcome": "panic", "error_kinds": kinds})
+        }
+    };
+    response["inputs_after"] = Value::Array(values.iter().map(capture).collect());
+    response
 }
 
-fn execute_inner(req: &Request) -> Result<Value, DecimalError> {
+fn execute_inner(req: &Request, values: &[Decimal]) -> Result<Value, DecimalError> {
     let mut response = json!({"schema_version": 1, "case_id": req.case_id,
-        "outcome": "unsupported", "inputs_after": req.inputs, "error_kinds": []});
-    if req.schema_version != 1 || req.case_id.is_empty() || !req.inputs.iter().all(State::valid) {
-        response["outcome"] = json!("protocol_error");
-    } else if req.operation == "state" {
+        "outcome": "unsupported", "error_kinds": []});
+    if req.operation == "state" {
         if req.inputs.len() != 1 {
             response["outcome"] = json!("protocol_error");
         } else {
             response["outcome"] = json!("ok");
-            response["result"] = capture(&req.inputs[0].decimal());
+            response["result"] = capture(&values[0]);
         }
     } else {
-        let values: Vec<_> = req.inputs.iter().map(State::decimal).collect();
         let p = |key: &str| req.params[key].as_str().expect("missing string parameter");
         let result: Result<Value, DecimalError> = match req.operation.as_str() {
             "decode" if values.len() == 1 => {
@@ -414,7 +437,7 @@ fn execute_inner(req: &Request) -> Result<Value, DecimalError> {
                     "quo_rem" => {
                         let (q, r) = a.quo_rem(b)?;
                         return Ok(
-                            json!({"schema_version":1,"case_id":req.case_id,"outcome":"ok","error_kinds":[],"inputs_after":req.inputs,"result":[capture(&q),capture(&r)]}),
+                            json!({"schema_version":1,"case_id":req.case_id,"outcome":"ok","error_kinds":[],"result":[capture(&q),capture(&r)]}),
                         );
                     }
                     _ => unreachable!(),
@@ -567,18 +590,7 @@ fn main() -> io::Result<()> {
         let line = line?;
         let request: Request = serde_json::from_str(&line)
             .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))?;
-        let result = std::panic::catch_unwind(|| execute(&request)).unwrap_or_else(|panic| {
-            let kinds = if let Some(e) = panic.downcast_ref::<DecimalError>() {
-                e.kinds()
-                    .iter()
-                    .map(|k| format!("{k:?}"))
-                    .collect::<Vec<_>>()
-            } else {
-                vec!["Assertion".into()]
-            };
-            json!({"schema_version":1,"case_id":request.case_id,
-                "outcome":"panic","error_kinds":kinds,"inputs_after":request.inputs})
-        });
+        let result = execute(&request);
         serde_json::to_writer(&mut stdout, &result)?;
         writeln!(&mut stdout)?;
         stdout.flush()?;

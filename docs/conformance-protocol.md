@@ -1,6 +1,6 @@
 # Conformance protocol v1
 
-The Go reference is pinned to `157f215733e5bd1acf71272fcdae6d99883d3ee4` by the Go module version `v0.8.1` and its checksum. Neither the reference nor CI resolves `main`. The Rust executor is a separate workspace package; consumers of the library do not depend on its serialization packages.
+The Go reference uses module version `v0.10.0` and its checksum. CI checks out the corresponding commit `c828ca07332c3c70d1ea5713c6c3a00288a51acd`. The Rust executor is a separate workspace package; consumers of the library do not depend on its serialization packages.
 
 Each UTF-8 JSONL line contains one request. stdout contains only responses, in request order. Diagnostics and panic hooks use stderr. A malformed request terminates the process; the driver reports this as a transport failure, never as a numerical error.
 
@@ -10,7 +10,7 @@ Each UTF-8 JSONL line contains one request. stdout contains only responses, in r
 
 Decimal states carry a signed integer coefficient string, a nonnegative native-range scale string, and an initialized boolean. An uninitialized state must have coefficient and scale zero. Corpus inputs use canonical integer spelling. Integer operation parameters also use strings; floats use a bit width and hexadecimal bits, bytes use hex. Later operation-specific codecs define their params without changing these representations.
 
-Responses contain `schema_version`, `case_id`, `outcome`, `inputs_after`, and `error_kinds`. Successful responses additionally contain `result`. Decoder operations add `receiver_before` and `receiver_after`, including `valid` for nullable receivers. Error categories are compared as sets; complete states are compared separately from numerical equality.
+Responses contain `schema_version`, `case_id`, `outcome`, `inputs_after`, and `error_kinds`. The executors capture the reconstructed operands after the operation, including when it fails. Successful responses additionally contain `result`. Decoder requests supply the receiver's initial state. Responses add `receiver_after`, including `valid` for nullable receivers. Error categories are compared as sets. Complete states are compared separately from numerical equality.
 
 `outcome` is `ok`, `error`, `panic`, or `unsupported`; malformed protocol can report `protocol_error`. Only the explicitly expected outcome passes, so two identical unexpected errors still fail. The driver rejects unsupported operations, non-protocol stdout, missing/extra responses, changed IDs, abnormal exit and timeout. Corpus-only `expected_outcome` is removed before sending requests. An actual mismatch is saved in `.cache/conformance-failures/latest.json`; a minimized confirmed regression must be committed under testdata before fixing it.
 

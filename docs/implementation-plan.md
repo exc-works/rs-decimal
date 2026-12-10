@@ -7,9 +7,9 @@ The goal is to preserve the Go library's numerical results, scale, initializatio
 ## Compatibility baseline
 
 - Source repository: `https://github.com/exc-works/decimal`.
-- Pinned commit: `157f215733e5bd1acf71272fcdae6d99883d3ee4`.
-- Primary specification: [numeric-contract.md](https://github.com/exc-works/decimal/blob/157f215733e5bd1acf71272fcdae6d99883d3ee4/docs/numeric-contract.md).
-- Validation specification: [correctness-gates.md](https://github.com/exc-works/decimal/blob/157f215733e5bd1acf71272fcdae6d99883d3ee4/docs/correctness-gates.md).
+- Pinned commit: `c828ca07332c3c70d1ea5713c6c3a00288a51acd`.
+- Primary specification: [numeric-contract.md](https://github.com/exc-works/decimal/blob/c828ca07332c3c70d1ea5713c6c3a00288a51acd/docs/numeric-contract.md).
+- Validation specification: [correctness-gates.md](https://github.com/exc-works/decimal/blob/c828ca07332c3c70d1ea5713c6c3a00288a51acd/docs/correctness-gates.md).
 - The pinned baseline includes 45 must-succeed cases and fixtures for roots, transcendental functions, YAML scalars, and more.
 
 Copy the contracts, required fixtures, and original MIT license into this repository, recording the source commit and file checksums. CI must use the pinned commit for the Go reference program; it must not follow main and silently change behavior.

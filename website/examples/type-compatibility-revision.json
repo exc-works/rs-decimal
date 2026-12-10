@@ -7,6 +7,6 @@
   "rust": "let value = serde_json::json!({\"value\": rs_decimal::COMPATIBILITY_REVISION});",
   "javascript": "const value = { value: COMPATIBILITY_REVISION };",
   "expected": {
-    "value": "157f215733e5bd1acf71272fcdae6d99883d3ee4"
+    "value": "c828ca07332c3c70d1ea5713c6c3a00288a51acd"
   }
 }

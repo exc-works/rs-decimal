@@ -106,7 +106,7 @@ impl Decimal {
         if figures > 0
             && !self.inner.is_zero()
             && (figures as usize) < self.inner.coefficient().magnitude().to_string().len()
-            && self.inner.coefficient().bits() + 4 > limits::COEFFICIENT_BITS
+            && self.inner.bit_len() as u64 + 4 > limits::COEFFICIENT_BITS
         {
             return Err(resource_error(
                 "playground significant-figure carry exceeds coefficient budget",
@@ -127,7 +127,7 @@ fn shift_budget(value: &CoreDecimal, places: i32) -> Result<(), &'static str> {
     if target > limits::SCALE as i64
         || (target < 0
             && !value.is_zero()
-            && value.coefficient().bits() + target.unsigned_abs() * 4 > limits::COEFFICIENT_BITS)
+            && value.bit_len() as u64 + target.unsigned_abs() * 4 > limits::COEFFICIENT_BITS)
     {
         return Err("playground shift exceeds scale or coefficient budget");
     }

@@ -9,18 +9,16 @@ fn power_budget(value: &CoreDecimal, power: i64) -> Result<(), &'static str> {
         return Ok(());
     }
     let base = value.strip_trailing_zeros();
-    if base.scale() == 0 && base.coefficient().bits() == 1 {
+    if base.scale() == 0 && base.bit_len() == 1 {
         return Ok(()); // The core handles +/-1 without exponentiation.
     }
     let magnitude = power.unsigned_abs() as u128;
-    let size = (base.scale() as u128)
-        .max(base.coefficient().bits() as u128)
-        .max(1);
+    let size = (base.scale() as u128).max(base.bit_len() as u128).max(1);
     if magnitude > i32::MAX as u128 / size {
         return Ok(()); // Preserve the core's pre-allocation Overflow.
     }
     let scale = base.scale() as u128 * magnitude;
-    let bits = base.coefficient().bits() as u128 * magnitude;
+    let bits = base.bit_len() as u128 * magnitude;
     let growth = (value.scale() as u128).saturating_sub(scale) * 4;
     if scale > limits::SCALE as u128 || bits + growth > limits::COEFFICIENT_BITS as u128 {
         return Err("playground power exceeds intermediate scale or coefficient budget");

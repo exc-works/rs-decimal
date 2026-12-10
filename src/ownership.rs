@@ -8,7 +8,8 @@ use num_traits::Zero;
 use std::borrow::Cow;
 
 impl Decimal {
-    /// Borrows the unscaled coefficient without copying its digits.
+    /// Borrows the unscaled coefficient. An inline value materializes its
+    /// first `BigInt` borrow lazily and reuses it for subsequent borrows.
     /// Uninitialized zero borrows a shared integer zero; use [`Self::is_nil`]
     /// separately when initialization matters.
     ///
@@ -28,7 +29,8 @@ impl Decimal {
         self.raw()
     }
 
-    /// Moves out the coefficient, discarding scale and initialization state.
+    /// Takes the coefficient, materializing inline digits if needed.
+    /// Discards scale and initialization state.
     /// Uninitialized zero yields integer zero. Use [`Self::coefficient`] to borrow.
     ///
     /// ```
@@ -44,7 +46,7 @@ impl Decimal {
     /// println!("{d}");
     /// ```
     pub fn into_coefficient(self) -> BigInt {
-        self.coefficient.unwrap_or_default()
+        self.take_coefficient()
     }
 
     /// Takes ownership of a coefficient at a nonnegative decimal-place count.
@@ -67,7 +69,7 @@ impl Decimal {
                 "decimal scale exceeds isize::MAX",
             ));
         }
-        Ok(Self::from_parts(coefficient, scale))
+        Ok(Self::from_owned_parts(coefficient, scale))
     }
 
     /// Returns the nonnegative decimal-place count, not significant digits.
@@ -95,6 +97,12 @@ impl Decimal {
     /// ```
     pub fn into_rescaled(self, prec: isize, mode: RoundingMode) -> Result<Self, DecimalError> {
         let target = precision(prec)?;
+        if self.scale == target && !self.is_nil() {
+            return Ok(self);
+        }
+        if let Some(result) = self.rescale_small(target, mode) {
+            return result;
+        }
         let scale = self.scale;
         let coefficient = self.into_coefficient();
         let coefficient = if target == scale || coefficient.is_zero() {
@@ -133,6 +141,9 @@ impl Decimal {
     /// ```
     pub fn add_owned(self, other: &Self) -> Self {
         let scale = self.scale.max(other.scale);
+        if let Some(result) = self.add_small(other, scale, false) {
+            return result;
+        }
         let left = self.into_coefficient_at_scale(scale);
         let right = other.coefficient_at_scale(scale);
         let coefficient = match right {
@@ -155,6 +166,9 @@ impl Decimal {
     /// ```
     pub fn sub_owned(self, other: &Self) -> Self {
         let scale = self.scale.max(other.scale);
+        if let Some(result) = self.add_small(other, scale, true) {
+            return result;
+        }
         let left = self.into_coefficient_at_scale(scale);
         let right = other.coefficient_at_scale(scale);
         let coefficient = match right {

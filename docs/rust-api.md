@@ -53,10 +53,10 @@ budget, and `Result` does not make arbitrary allocation failures recoverable.
 
 | Need | Entry | Ownership and cost |
 | --- | --- | --- |
-| Inspect coefficient | `d.coefficient()` | Shared reference, no coefficient copy; lifetime tied to d |
-| Obtain independent coefficient | `d.big_int()` | Copies coefficient digits |
-| Take coefficient from a finished value | `d.into_coefficient()` | Consumes d and moves digits; discards scale and initialization; default yields integer zero |
-| Preserve an independent Decimal | `d.clone()` | Copies coefficient digits and preserves scale/initialization |
+| Inspect coefficient | `d.coefficient()` | Shared reference with lifetime tied to d. The first borrow of a nonzero inline value materializes a cached BigInt. |
+| Obtain independent coefficient | `d.big_int()` | Returns an owned BigInt from inline digits or copies an existing BigInt. |
+| Take coefficient from a finished value | `d.into_coefficient()` | Consumes d, using stored BigInt digits when available. Discards scale and initialization. Default yields integer zero. |
+| Preserve an independent Decimal | `d.clone()` | Copies the inline magnitude or the BigInt digits and preserves scale and initialization. |
 | Transfer a Decimal | `let next = d;` | Moves ownership; no deep coefficient copy |
 | Read decimal places | `d.scale()` | usize decimal places; legacy precision() returns isize |
 | Select an existing value | `a.max_ref(&b)`, `a.min_ref(&b)` | Borrow the selected operand; first operand wins numeric ties |

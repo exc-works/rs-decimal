@@ -81,7 +81,7 @@ impl Decimal {
         }
         let degree = degree as usize;
         let shift = degree as i128 * p as i128 - self.scale as i128;
-        let (mut num, mut den) = (self.raw().clone(), BigInt::from(1));
+        let (mut num, mut den) = (self.big_int(), BigInt::from(1));
         if shift >= 0 {
             num *= pow10(shift as usize);
         } else {

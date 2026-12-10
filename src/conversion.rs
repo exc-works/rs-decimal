@@ -121,11 +121,14 @@ impl Decimal {
         if self.is_zero() {
             return BigRational::zero();
         }
-        BigRational::new(self.raw().clone(), pow10(self.scale))
+        BigRational::new(self.big_int(), pow10(self.scale))
     }
     /// Returns the bit length of the absolute unscaled coefficient; zero returns 0.
     pub fn bit_len(&self) -> usize {
-        self.raw().bits() as usize
+        self.small().map_or_else(
+            || self.raw().bits() as usize,
+            |value| (u128::BITS - value.magnitude.leading_zeros()) as usize,
+        )
     }
     /// Returns `(integer, true)` if integral and in range; otherwise `(0, false)`.
     pub fn int64(&self) -> (i64, bool) {

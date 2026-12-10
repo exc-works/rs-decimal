@@ -58,34 +58,50 @@ impl Decimal {
     }
     fn append_decimal(&self, dst: &mut Vec<u8>, strip: bool) {
         if self.is_zero() {
-            dst.push(b'0');
             if !strip && self.scale > 0 {
-                dst.push(b'.');
+                dst.reserve(self.scale + 2);
+                dst.extend_from_slice(b"0.");
                 dst.extend(std::iter::repeat_n(b'0', self.scale));
+            } else {
+                dst.push(b'0');
             }
             return;
         }
-        let mut digits = self.raw().magnitude().to_string();
+        let mut scratch = [0; 39];
+        let owned;
+        let (negative, mut digits) = if let Some(value) = self.small() {
+            (value.negative, small_digits(value.magnitude, &mut scratch))
+        } else {
+            owned = self.raw().magnitude().to_string();
+            (self.is_negative(), owned.as_bytes())
+        };
         let mut scale = self.scale;
         if strip {
-            let remove = (digits.len() - digits.trim_end_matches('0').len()).min(scale);
-            digits.truncate(digits.len() - remove);
-            scale -= remove;
+            while scale > 0 && digits.last() == Some(&b'0') {
+                digits = &digits[..digits.len() - 1];
+                scale -= 1;
+            }
         }
-        if self.is_negative() {
+        let length = if scale == 0 {
+            digits.len()
+        } else {
+            digits.len().max(scale + 1) + 1
+        };
+        dst.reserve(length + usize::from(negative));
+        if negative {
             dst.push(b'-');
         }
         if scale == 0 {
-            dst.extend_from_slice(digits.as_bytes());
+            dst.extend_from_slice(digits);
         } else if scale >= digits.len() {
             dst.extend_from_slice(b"0.");
             dst.extend(std::iter::repeat_n(b'0', scale - digits.len()));
-            dst.extend_from_slice(digits.as_bytes());
+            dst.extend_from_slice(digits);
         } else {
             let cut = digits.len() - scale;
-            dst.extend_from_slice(&digits.as_bytes()[..cut]);
+            dst.extend_from_slice(&digits[..cut]);
             dst.push(b'.');
-            dst.extend_from_slice(&digits.as_bytes()[cut..]);
+            dst.extend_from_slice(&digits[cut..]);
         }
     }
     /// Formats with groups of three integer digits and retained fractional zeros.
@@ -197,7 +213,14 @@ impl Decimal {
         if self.is_zero() {
             return ("0".into(), 0);
         }
-        let digits = self.raw().magnitude().to_string();
+        let mut scratch = [0; 39];
+        let owned;
+        let digits = if let Some(value) = self.small() {
+            std::str::from_utf8(small_digits(value.magnitude, &mut scratch)).unwrap()
+        } else {
+            owned = self.raw().magnitude().to_string();
+            &owned
+        };
         let exp = digits.len() as i128 - 1 - self.scale as i128;
         (digits.trim_end_matches('0').to_owned(), exp)
     }
@@ -250,6 +273,47 @@ impl Decimal {
         }
         core
     }
+}
+
+fn small_digits(mut magnitude: u128, out: &mut [u8; 39]) -> &[u8] {
+    const BLOCK: u128 = 10_000_000_000_000_000_000;
+    const PAIRS: [u8; 200] = {
+        let mut pairs = [0; 200];
+        let mut i = 0;
+        while i < 100 {
+            pairs[2 * i] = b'0' + (i / 10) as u8;
+            pairs[2 * i + 1] = b'0' + (i % 10) as u8;
+            i += 1;
+        }
+        pairs
+    };
+    let mut start = out.len();
+    while magnitude > u64::MAX as u128 {
+        let quotient = magnitude / BLOCK;
+        let mut low = (magnitude - quotient * BLOCK) as u64;
+        for _ in 0..9 {
+            let pair = ((low % 100) * 2) as usize;
+            start -= 2;
+            out[start..start + 2].copy_from_slice(&PAIRS[pair..pair + 2]);
+            low /= 100;
+        }
+        start -= 1;
+        out[start] = b'0' + low as u8;
+        magnitude = quotient;
+    }
+    let mut magnitude = magnitude as u64;
+    while magnitude >= 10 {
+        let pair = ((magnitude % 100) * 2) as usize;
+        start -= 2;
+        out[start..start + 2].copy_from_slice(&PAIRS[pair..pair + 2]);
+        magnitude /= 100;
+        if magnitude == 0 {
+            return &out[start..];
+        }
+    }
+    start -= 1;
+    out[start] = b'0' + magnitude as u8;
+    &out[start..]
 }
 fn round_significand(digits: String, mut exp: i128, keep: usize) -> (String, i128) {
     if digits.len() <= keep {

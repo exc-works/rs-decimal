@@ -1,6 +1,6 @@
 # rs-decimal
 
-rs-decimal is a Rust port that preserves the numerical and state contract of exc-works/decimal, with recoverable Rust errors for ordinary fallible APIs. It implements the numerical core, formatting, Text/Param, JSON/Serde, Go binary, YAML/XML/BSON, Scan/Value, PostgreSQL SQLx, exact validation, and configuration decoding. All 166 baseline APIs have an implementation or an explicit platform mapping; the crate has not yet been published.
+rs-decimal is a Rust port that preserves the numerical and state contract of exc-works/decimal, with recoverable Rust errors for ordinary fallible APIs. It implements the numerical core, formatting, Text/Param, JSON/Serde, Go binary, YAML/XML/BSON, Scan/Value, PostgreSQL SQLx, exact validation, and configuration decoding. All 166 baseline APIs have an implementation or an explicit platform mapping.
 
 ## API documentation and Playground
 
@@ -29,7 +29,7 @@ The [API compatibility matrix](docs/api-compatibility.md) records the implementa
 - [Web documentation and playground design](docs/web-playground-design.md): eight-language usage documentation and a browser-only Rust/Wasm bridge.
 - [Web delivery plan](docs/web-playground-pr-plan.md): stacked PR scopes, review requirements, and release gates.
 
-The compatibility baseline is exc-works/decimal v0.8.1 at commit `157f215733e5bd1acf71272fcdae6d99883d3ee4`. This patch retains the v0.8.0 numerical contract. The repository is named `rs-decimal`; publication under the same name on crates.io still needs to be verified.
+The compatibility baseline is exc-works/decimal v0.10.0 at commit `c828ca07332c3c70d1ea5713c6c3a00288a51acd`. Numeric validation rules evaluate an uninitialized Decimal as zero at scale 0. Rust uses inline `u128` magnitudes for small coefficients and falls back to `BigInt` for larger values. Compatibility tests verify values, state and wire formats on both sides of the 128-bit boundary. See the [upstream release notes](https://github.com/exc-works/decimal/releases/tag/v0.10.0).
 
 To build the Rust API reference locally, run `cargo doc --all-features --open`. See the [release process](docs/releasing.md) for release checks and the [CHANGELOG](CHANGELOG.md) for version changes.
 
@@ -52,7 +52,7 @@ assert_eq!(price.format_go(GoFormat { verb: 'f', precision: Some(2), ..GoFormat:
 
 Decimal preserves its coefficient and scale. Default is uninitialized zero; numerical equality does not imply identical representation. Arithmetic leaves inputs unchanged. Fallible constructors, arithmetic, precision changes, roots, logarithms (including Log2), and formatting return Result. Negative precision, division by zero, overflow, and forbidden rounding return DecimalError; only explicitly named must_* methods panic for expected input failures. This intentionally changes Go failure forms while preserving numerical results and check order. See the [migration guide](docs/rust-api.md#recoverable-errors-and-migration). Among the seven rounding modes, Up rounds away from zero and Ceiling rounds toward positive infinity.
 
-Version `0.1.0-alpha.1` has not yet been published; see the API matrix for preview scope, error rules, and validation evidence. `tools/conformance/core-gates.py` runs the full differential suite, 512 random cases with a fixed seed, and an independent oracle, then checks every result and reports batch timings including process/JSONL overhead. These timings do not establish arithmetic speedups. CI executes paired i686 Go/Rust and 64-bit tests in debug/release and saves timing reports. Extreme native-scale fixtures use isize::MAX in the 32-bit pairing; i64/u64 value ranges remain unchanged.
+Version `0.1.0-alpha.1` is an alpha preview. The API matrix records its scope, error rules, and validation evidence. `tools/conformance/core-gates.py` runs the full differential suite and 512 random cases with a fixed seed. The independent oracle checks the random cases, and reported batch timings include process and JSONL overhead. CI executes paired i686 Go/Rust and 64-bit tests in debug and release modes and saves timing reports. Extreme native-scale fixtures use isize::MAX in the 32-bit pairing.
 
 Resource limits are operation-specific; direct constructors can store scales
 beyond the parser's cap. Ordinary calls require no context configuration. See

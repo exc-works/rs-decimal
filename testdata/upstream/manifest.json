@@ -1,11 +1,11 @@
 {
   "repository": "https://github.com/exc-works/decimal",
-  "commit": "157f215733e5bd1acf71272fcdae6d99883d3ee4",
+  "commit": "c828ca07332c3c70d1ea5713c6c3a00288a51acd",
   "files": {
     "LICENSE": "26049c4a96d35cd349e38b094b02f94247ef7eb1859362bb5539a0ad92afda2e",
-    "docs/correctness-gates.md": "d92be66a07466f8e7e1a0ab56ead1f4a15f025e248aa18d150d7a6316c2dfa57",
+    "docs/correctness-gates.md": "58388d6009a8512db97c4f9e20d3da3264501bce58832b2b0121365e01f6d9e3",
     "docs/numeric-contract-migration.md": "1aa1e1de461fb6882fb0ba83d65780a34da2992a20bf5de55e8d5f031e5def55",
-    "docs/numeric-contract.md": "a8899a726ee3279eca654fa5c981780aeb300fbe6302012f22e926c1020893fb",
+    "docs/numeric-contract.md": "62ee9962218744f967dd7111dbee83b7a6748a39e32eb8cb3582d9cec2773070",
     "testdata/generate_must_succeed.py": "4d84dc660cd90fedbf75a0bd3827b12b9600ddc95c13f98f47d2e50c2cbecb3e",
     "testdata/generate_roots.py": "c0bf9f0225b6d1d59057643e537b907a753bf748a3313298122505adafce6f58",
     "testdata/generate_transcendental.py": "d80091c5f3e70ad566959106ade2e176291a68c9cdc734912c7609d0c64c17ec",

@@ -9,7 +9,7 @@ fn preflight(value: &CoreDecimal, prec: i32, exponential: bool) -> Result<(), &'
     if prec < 0 || (!exponential && value.sign() <= 0) {
         return Ok(());
     }
-    if prec > PRECISION || value.scale() > INPUT_SCALE || value.coefficient().bits() > INPUT_BITS {
+    if prec > PRECISION || value.scale() > INPUT_SCALE || value.bit_len() as u64 > INPUT_BITS {
         return Err("playground logarithm/exponential exceeds precision or input budget");
     }
     if exponential {

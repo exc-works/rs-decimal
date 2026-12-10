@@ -52,7 +52,7 @@ pub fn rescale(value: &Decimal, precision: i32) -> Result<(), &'static str> {
     }
     let scale = precision as usize;
     let growth = scale.saturating_sub(value.scale()) as u64 * 4;
-    if scale > SCALE || value.coefficient().bits() + growth > COEFFICIENT_BITS {
+    if scale > SCALE || value.bit_len() as u64 + growth > COEFFICIENT_BITS {
         return Err("playground rescale exceeds scale or coefficient budget");
     }
     Ok(())
@@ -60,7 +60,7 @@ pub fn rescale(value: &Decimal, precision: i32) -> Result<(), &'static str> {
 
 pub fn product(left: &Decimal, right: &Decimal) -> Result<(), &'static str> {
     if left.scale() + right.scale() > SCALE
-        || left.coefficient().bits() + right.coefficient().bits() > COEFFICIENT_BITS
+        || left.bit_len() as u64 + right.bit_len() as u64 > COEFFICIENT_BITS
     {
         return Err("playground product exceeds scale or coefficient budget");
     }
